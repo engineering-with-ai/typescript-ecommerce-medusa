@@ -1,0 +1,11 @@
+/node_modules
+/.medusa
+/.react-router
+/dist
+/coverage
+/static
+.env
+secrets.env
+*.log
+.DS_Store
+/.idea
