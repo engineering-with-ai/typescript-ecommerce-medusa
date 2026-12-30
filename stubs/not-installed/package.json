@@ -1,0 +1,7 @@
+{
+  "name": "not-installed",
+  "version": "2.25.8",
+  "description": "Stands in for Medusa's enterprise packages, whose licence grants no rights without a contract",
+  "license": "MIT",
+  "main": "index.js"
+}

@@ -1,0 +1,13 @@
+# The two addresses are pagesUrl and apiUrl from cfg.yml, change them together.
+# *.localhost gets a certificate from Caddy itself, a real domain gets one from Let's Encrypt.
+www.shop.localhost {
+	reverse_proxy pages:3000
+}
+
+api.shop.localhost {
+	reverse_proxy server:9000
+}
+
+shop.localhost {
+	redir https://www.shop.localhost{uri} permanent
+}

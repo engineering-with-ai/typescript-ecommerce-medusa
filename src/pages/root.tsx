@@ -1,7 +1,10 @@
 import type { ReactElement } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
-/** HTML shell around every page. */
+/**
+ * HTML shell around every page.
+ * @returns The document
+ */
 export default function Root(): ReactElement {
   return (
     <html lang="en">

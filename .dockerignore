@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!stubs
+!tsconfig.json
+!medusa-config.ts
+!react-router.config.ts
+!vite.config.ts
+!cfg.yml
+!src

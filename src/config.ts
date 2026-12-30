@@ -2,18 +2,46 @@ import * as fs from "fs";
 import * as yaml from "yaml";
 import { z } from "zod";
 
-const Config = z.object({
-  logLevel: z.enum(["error", "warn", "info", "debug"]),
-  host: z.string(),
-  port: z.number().min(80),
-  postgresHost: z.string(),
-  postgresPort: z.number(),
-  // Reason: without Redis, sessions live in memory and end with the process
-  redisUrl: z.string().optional(),
-  storeCors: z.string(),
-  adminCors: z.string(),
-  workerMode: z.enum(["shared", "worker", "server"]),
-});
+const Config = z
+  .object({
+    logLevel: z.enum(["error", "warn", "info", "debug"]),
+    workerMode: z.enum(["shared", "worker", "server"]),
+    /** The domain you own. Pages and API both live under it. */
+    domain: z.string(),
+    pagesUrl: z.url(),
+    apiUrl: z.url(),
+    /** How the pages server reaches Medusa without leaving the network. */
+    internalApiUrl: z.url(),
+    postgresHost: z.string(),
+    /** Off only when the database is on this machine or in the same Docker network. */
+    postgresSsl: z.boolean(),
+    /** Without it, sessions and events live in memory and end with the process. */
+    redisUrl: z.string().optional(),
+  })
+  .superRefine((config, ctx) => {
+    for (const key of ["pagesUrl", "apiUrl"] as const) {
+      const { hostname, protocol } = new URL(config[key]);
+      // Reason: browsers drop the session cookie between unrelated sites, so sign-in
+      // would answer "ok" and forget the customer on the next request
+      if (
+        hostname !== config.domain &&
+        !hostname.endsWith(`.${config.domain}`)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: `${key} must be under ${config.domain}: sign-in only lasts when pages and API share a domain you own`,
+        });
+      }
+      if (protocol !== "https:" && hostname !== "localhost") {
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: `${key} must use https: the session cookie needs it`,
+        });
+      }
+    }
+  });
 
 // Reason: no fallbacks. Medusa itself falls back to "supersecret" outside production.
 const Secrets = z.object({
@@ -22,19 +50,34 @@ const Secrets = z.object({
   COOKIE_SECRET: z.string().min(1),
 });
 
-const ConfigMap = z.object({ local: Config, beta: Config.required() });
-
 export type ConfigType = z.infer<typeof Config>;
 export type SecretsType = z.infer<typeof Secrets>;
 
 /**
- * Loads the cfg.yml section picked by ENV.
+ * Picks and checks one block of cfg.yml.
+ * @param text Content of cfg.yml
+ * @param environment Name of the block
+ * @returns Checked config
+ * @throws Error if the block is missing or wrong
+ */
+export function parseConfig(text: string, environment: string): ConfigType {
+  const blocks = z
+    .record(z.string(), z.unknown())
+    .parse(yaml.parse(text, { merge: true }));
+  if (!(environment in blocks))
+    throw new Error(`cfg.yml has no "${environment}" block, check ENV`);
+  return Config.parse(blocks[environment]);
+}
+
+/**
+ * Loads the cfg.yml block named by ENV.
  * @returns Config for the current environment ('local' by default)
- * @throws Error if cfg.yml is missing or invalid
  */
 export function loadConfig(): ConfigType {
-  const config = ConfigMap.parse(yaml.parse(fs.readFileSync("cfg.yml", "utf8")));
-  return process.env.ENV === "beta" ? config.beta : config.local;
+  return parseConfig(
+    fs.readFileSync("cfg.yml", "utf8"),
+    process.env.ENV ?? "local",
+  );
 }
 
 /**

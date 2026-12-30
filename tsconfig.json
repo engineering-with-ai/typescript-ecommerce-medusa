@@ -17,7 +17,8 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "checkJs": false,
-    "strictNullChecks": true
+    "strict": true,
+    "noUncheckedIndexedAccess": true
   },
   "ts-node": {
     "swc": true

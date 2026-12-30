@@ -5,8 +5,14 @@
  * @param currencyCode ISO code, decides how many decimals the price has
  * @returns Price of one piece, rounded to the currency's smallest unit
  */
-export function lengthPrice(pricePerMetre: number, lengthCm: number, currencyCode: string): number {
-  const decimals = new Intl.NumberFormat("en", { style: "currency", currency: currencyCode }).resolvedOptions()
-    .maximumFractionDigits;
+export function lengthPrice(
+  pricePerMetre: number,
+  lengthCm: number,
+  currencyCode: string,
+): number {
+  const decimals = new Intl.NumberFormat("en", {
+    style: "currency",
+    currency: currencyCode,
+  }).resolvedOptions().maximumFractionDigits;
   return Number(((pricePerMetre * lengthCm) / 100).toFixed(decimals));
 }

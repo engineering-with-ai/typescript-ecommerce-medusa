@@ -1,0 +1,50 @@
+
+stages:
+  - check
+  - publish
+  - mirror
+
+check:
+  stage: check
+  script:
+    - npm ci
+    - npm run checks
+    - npm run cover
+    - npm run integration
+  coverage: '/All files\s*\|\s*[\d.]+\s*\|\s*[\d.]+\s*\|\s*[\d.]+\s*\|\s*(\d+(?:\.\d+)?)/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+
+publish:
+  stage: publish
+  needs: [check]
+  script:
+    # GitLab's per-job registry credentials, so no secret to manage
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    # Tests and page source stay out of the image
+    - docker run --rm "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" sh -c '[ -z "$(ls -d tests src/pages 2>/dev/null)" ]'
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    # Deploys pull by digest
+    - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+  after_script:
+    # Shared shell runner: don't leave registry credentials behind
+    - docker logout "$CI_REGISTRY"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+mirror:
+  stage: mirror
+  needs: [check]
+  variables:
+    GIT_STRATEGY: clone
+    GIT_DEPTH: 0
+  script:
+    - git checkout -B main
+    - git push --mirror git@github.com:engineering-with-ai/typescript-ecommerce-medusa.git
+  only:
+    - main

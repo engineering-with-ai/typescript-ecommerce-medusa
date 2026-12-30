@@ -1,20 +1,25 @@
 local:
   logLevel: debug
-  host: 127.0.0.1
-  port: 9000
-  postgresHost: localhost
-  postgresPort: 5432
-  storeCors: http://localhost:4173
-  adminCors: http://localhost:9000
   workerMode: shared
+  domain: localhost
+  pagesUrl: http://localhost:5173
+  apiUrl: http://localhost:9000
+  internalApiUrl: http://localhost:9000
+  postgresHost: localhost
+  postgresSsl: false
 
-beta:
+# Runs as is with docker compose. For a real shop, replace shop.localhost here and in the Caddyfile
+beta: &beta
   logLevel: info
-  host: 0.0.0.0
-  port: 9000
-  postgresHost: postgres
-  postgresPort: 5432
-  redisUrl: redis://redis:6379
-  storeCors: https://www.example.com
-  adminCors: https://api.example.com
   workerMode: server
+  domain: shop.localhost
+  pagesUrl: https://www.shop.localhost
+  apiUrl: https://api.shop.localhost
+  internalApiUrl: http://server:9000
+  postgresHost: postgres
+  postgresSsl: false
+  redisUrl: redis://valkey:6379
+
+beta-worker:
+  <<: *beta
+  workerMode: worker

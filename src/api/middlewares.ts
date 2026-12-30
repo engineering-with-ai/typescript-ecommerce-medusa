@@ -20,17 +20,42 @@ interface ItemBody {
  * @param _res Unused
  * @param next Continues, or fails with 400
  */
-function refuseLength(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction): void {
+function refuseLength(
+  req: MedusaRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction,
+): void {
   const body = (req.body ?? {}) as ItemBody;
-  const forged = [body, ...(body.items ?? [])].some((item) => item.metadata && "length_cm" in item.metadata);
-  next(forged ? new MedusaError(MedusaError.Types.INVALID_DATA, "length_cm is set by cut-items only") : undefined);
+  const forged = [body, ...(body.items ?? [])].some(
+    (item) => "length_cm" in (item.metadata ?? {}),
+  );
+  next(
+    forged
+      ? new MedusaError(
+          MedusaError.Types.INVALID_DATA,
+          "length_cm is set by cut-items only",
+        )
+      : undefined,
+  );
 }
 
 export default defineMiddlewares({
   routes: [
-    { matcher: "/store/carts/:id/cut-items", method: "POST", middlewares: [validateAndTransformBody(CutItem)] },
+    {
+      matcher: "/store/carts/:id/cut-items",
+      method: "POST",
+      middlewares: [validateAndTransformBody(CutItem)],
+    },
     { matcher: "/store/carts", method: "POST", middlewares: [refuseLength] },
-    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [refuseLength] },
-    { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [refuseLength] },
+    {
+      matcher: "/store/carts/:id/line-items",
+      method: "POST",
+      middlewares: [refuseLength],
+    },
+    {
+      matcher: "/store/carts/:id/line-items/:line_id",
+      method: "POST",
+      middlewares: [refuseLength],
+    },
   ],
 });

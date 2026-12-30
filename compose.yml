@@ -1,0 +1,82 @@
+x-app: &app
+  build: .
+  image: typescript-ecommerce-medusa
+  restart: unless-stopped
+
+x-medusa: &medusa
+  <<: *app
+  environment: &medusa-env
+    ENV: beta
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see readme.md}
+    JWT_SECRET: ${JWT_SECRET:?see readme.md}
+    COOKIE_SECRET: ${COOKIE_SECRET:?see readme.md}
+  volumes:
+    - uploads:/app/static
+  depends_on:
+    valkey: { condition: service_healthy }
+    migrate: { condition: service_completed_successfully }
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on: [pages, server]
+
+  pages:
+    <<: *app
+    command: react-router-serve dist/server/index.js
+    environment: { ENV: beta }
+
+  server:
+    <<: *medusa
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:9000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      retries: 24
+
+  worker:
+    <<: *medusa
+    environment: { <<: *medusa-env, ENV: beta-worker }
+
+  migrate:
+    <<: *medusa
+    command: medusa db:migrate
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see readme.md}
+    ports: ["127.0.0.1:5432:5432"] # for npm run dev
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: during the first start Postgres only listens on its socket
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 2s
+      retries: 30
+
+  valkey: # speaks the Redis protocol, open source
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: valkey-server --appendonly yes
+    volumes:
+      - sessions:/data
+    healthcheck:
+      test: valkey-cli ping
+      interval: 2s
+      retries: 30
+
+volumes:
+  database:
+  sessions:
+  uploads:
+  certificates:
