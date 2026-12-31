@@ -6,10 +6,12 @@ set -eu
 export POSTGRES_PASSWORD=e2e JWT_SECRET=e2e COOKIE_SECRET=e2e
 # Never with a real key somebody has exported
 export STRIPE_API_KEY= STRIPE_WEBHOOK_SECRET=
+# Reason: another shop from this template may be testing on the same machine
+NAME=$(node -p "require('./package.json').name")
 PLAYWRIGHT="mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble"
 
 compose() {
-  docker compose --project-name shop-e2e --file compose.yml --file compose.e2e.yml "$@"
+  docker compose --project-name "$NAME-e2e" --file compose.yml --file compose.e2e.yml "$@"
 }
 
 browsers() {
