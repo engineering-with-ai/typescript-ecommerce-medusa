@@ -21,18 +21,11 @@ check:
 
 browser:
   stage: check
-  # One at a time: every run uses the same ports
+  # One at a time: every run builds the same image tag
   resource_group: browser
   script:
     - npm ci
-    - npx playwright install --with-deps
-    - sed 's/your_[a-z_]*_here/ci/' template-secrets.env > secrets.env
-    - npm run preview -- --detach
-    - timeout 120 sh -c 'until curl -skf https://api.shop.localhost/health; do sleep 1; done'
-    - docker compose --env-file secrets.env exec -T server medusa exec ./src/scripts/example-shop.js
     - npm run e2e
-  after_script:
-    - docker compose --env-file secrets.env down --volumes
   artifacts:
     when: on_failure
     paths: [test-results/]

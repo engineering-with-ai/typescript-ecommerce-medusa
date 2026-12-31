@@ -1,13 +1,13 @@
-# The two addresses are pagesUrl and apiUrl from cfg.yml, change them together.
+# Replace shop.localhost together with the addresses in cfg.yml. Only the browser tests set DOMAIN.
 # *.localhost gets a certificate from Caddy itself, a real domain gets one from Let's Encrypt.
-www.shop.localhost {
+www.{$DOMAIN:shop.localhost} {
 	reverse_proxy pages:3000
 }
 
-api.shop.localhost {
+api.{$DOMAIN:shop.localhost} {
 	reverse_proxy server:9000
 }
 
-shop.localhost {
-	redir https://www.shop.localhost{uri} permanent
+{$DOMAIN:shop.localhost} {
+	redir https://www.{$DOMAIN:shop.localhost}{uri} permanent
 }

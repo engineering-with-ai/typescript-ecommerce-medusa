@@ -4,7 +4,13 @@ import { Form, Link } from "react-router";
 import { match } from "ts-pattern";
 import { SubmitButton } from "../../components/submit-button";
 import { formatPrice } from "../../price";
-import { currentCart, currentCustomer, orError, SHOP } from "../../shop.client";
+import {
+  currentCart,
+  currentCustomer,
+  forgetCart,
+  orError,
+  SHOP,
+} from "../../shop.client";
 import { textOf } from "../../form";
 import type { Route } from "./+types/account";
 
@@ -54,6 +60,12 @@ async function signUp(credentials: Credentials): Promise<void> {
   await signIn(credentials);
 }
 
+/** Signs out. The cart holds an email and an address, so it goes too. */
+async function signOut(): Promise<void> {
+  await SHOP.auth.logout();
+  forgetCart();
+}
+
 /**
  * Signs in, up or out.
  * @param args Route arguments
@@ -71,7 +83,7 @@ export async function clientAction({
     match(form.get("intent"))
       .with("sign-up", () => signUp(credentials()))
       .with("sign-in", () => signIn(credentials()))
-      .otherwise(() => SHOP.auth.logout()),
+      .otherwise(signOut),
   );
   return result ?? undefined;
 }

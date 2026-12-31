@@ -23,3 +23,15 @@ beta: &beta
 beta-worker:
   <<: *beta
   workerMode: worker
+
+# For the browser tests, never online. Reason: WebKit, Safari's engine, keeps the session
+# cookie only under a real ending like .com, not under .localhost
+e2e: &e2e
+  <<: *beta
+  domain: example.com
+  pagesUrl: https://www.example.com
+  apiUrl: https://api.example.com
+
+e2e-worker:
+  <<: *e2e
+  workerMode: worker

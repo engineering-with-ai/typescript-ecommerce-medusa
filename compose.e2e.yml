@@ -1,0 +1,12 @@
+# The test browsers share the proxy's network, where both names mean the proxy itself
+services:
+  proxy:
+    command: caddy run --config /etc/caddy/e2e.Caddyfile --adapter caddyfile
+    environment: { DOMAIN: example.com }
+    extra_hosts: ["www.example.com:127.0.0.1", "api.example.com:127.0.0.1"]
+    volumes: ["./tests/e2e.Caddyfile:/etc/caddy/e2e.Caddyfile:ro"]
+
+  pages: { environment: { ENV: e2e } }
+  server: { environment: { ENV: e2e } }
+  migrate: { environment: { ENV: e2e } }
+  worker: { environment: { ENV: e2e-worker } }

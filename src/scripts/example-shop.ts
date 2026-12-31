@@ -79,6 +79,11 @@ export async function createExampleShop(
           title: "Example by the metre",
           metadata: { sold_by_length: true },
         },
+        // Enough for a second page
+        ...Array.from({ length: 12 }, (_none, index) => ({
+          ...common,
+          title: `More example ${index + 1}`,
+        })),
       ],
     },
   });

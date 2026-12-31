@@ -24,15 +24,21 @@ export async function browserConfig(): Promise<BrowserConfig> {
   return { apiUrl: CONFIG.apiUrl, publishableKey: publishable_key };
 }
 
+/** Some of the shop's products, and how many there are in total. */
+export interface ProductList {
+  readonly products: HttpTypes.StoreProduct[];
+  readonly count: number;
+}
+
 /**
  * The one place pages get their products from. Never sends anything about the customer,
  * so these pages are the same for everyone.
- * @param query Medusa's product filters
+ * @param query Medusa's product filters. Without a limit Medusa stops at 50
  * @returns Products with the price of the shop's first region
  */
 export async function findProducts(
-  query: HttpTypes.StoreProductListParams = {},
-): Promise<HttpTypes.StoreProduct[]> {
+  query: HttpTypes.StoreProductListParams,
+): Promise<ProductList> {
   const { publishableKey } = await browserConfig();
   const sdk = new Medusa({
     baseUrl: CONFIG.internalApiUrl,
@@ -40,11 +46,10 @@ export async function findProducts(
     auth: { type: "session" },
   });
   const { regions } = await sdk.store.region.list({ limit: 1 });
-  if (regions.length === 0) return [];
-  const { products } = await sdk.store.product.list({
+  if (regions.length === 0) return { products: [], count: 0 };
+  return sdk.store.product.list({
     ...query,
     region_id: first(regions).id,
     fields: "*variants.calculated_price,+metadata",
   });
-  return products;
 }

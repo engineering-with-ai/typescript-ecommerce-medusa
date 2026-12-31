@@ -17,7 +17,8 @@ import type { Route } from "./+types/product";
 export async function loader({
   params,
 }: Route.LoaderArgs): Promise<HttpTypes.StoreProduct> {
-  const [product] = await findProducts({ handle: params.handle });
+  const { products } = await findProducts({ handle: params.handle, limit: 1 });
+  const [product] = products;
   if (product === undefined) throw data(null, { status: 404 });
   return product;
 }

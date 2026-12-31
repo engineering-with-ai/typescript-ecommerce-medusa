@@ -170,6 +170,28 @@ medusaIntegrationTestRunner({
           metadata: { length_cm: 150 },
         }),
       ]);
+
+      // Reason: address and shipping make Medusa work the whole cart out again
+      await api.post(
+        url,
+        { email: "ada@example.com", shipping_address: ADDRESS },
+        store,
+      );
+      const { data: shipping } = await api.get(
+        `/store/shipping-options?cart_id=${cart.id}`,
+        store,
+      );
+      await api.post(
+        `${url}/shipping-methods`,
+        { option_id: shipping.shipping_options[0].id },
+        store,
+      );
+      const { data: ready } = await api.get(url, store);
+      expect(ready.cart).toMatchObject({
+        item_total: 60,
+        total: 65,
+        items: [{ unit_price: 30 }],
+      });
     });
   },
 });

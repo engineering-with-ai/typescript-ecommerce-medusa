@@ -3,7 +3,10 @@ import { parseConfig } from "./src/config";
 import * as fs from "fs";
 
 // Runs against the containers: sign-in only behaves like production behind the HTTPS proxy
-const { pagesUrl } = parseConfig(fs.readFileSync("cfg.yml", "utf8"), "beta");
+const { pagesUrl } = parseConfig(fs.readFileSync("cfg.yml", "utf8"), "e2e");
+
+/** Cookies of the customer who bought something before the restart. */
+export const SIGNED_IN = ".e2e/signed-in.json";
 
 export default defineConfig({
   testDir: "./tests",
@@ -23,15 +26,19 @@ export default defineConfig({
       webkit: "Desktop Safari",
     }).map(([name, device]) => ({
       name,
-      testIgnore: "restart.e2e.ts",
+      testIgnore: "restart.*",
       use: devices[device],
     })),
-    // Last and alone: it takes the shop down for a moment
+    // tests/browsers.sh recreates the containers between these two
     {
-      name: "restart",
-      testMatch: "restart.e2e.ts",
+      name: "before-restart",
+      testMatch: "restart.before.e2e.ts",
       use: devices["Desktop Chrome"],
-      dependencies: ["chromium", "firefox", "webkit"],
+    },
+    {
+      name: "after-restart",
+      testMatch: "restart.after.e2e.ts",
+      use: { ...devices["Desktop Chrome"], storageState: SIGNED_IN },
     },
   ],
 });

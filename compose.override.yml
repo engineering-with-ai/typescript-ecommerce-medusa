@@ -1,0 +1,7 @@
+# Compose adds this file by itself. The browser tests leave it out, so they never fight over a port
+services:
+  proxy:
+    ports: ["80:80", "443:443"]
+
+  postgres:
+    ports: ["127.0.0.1:5432:5432"] # for npm run dev

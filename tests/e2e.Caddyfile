@@ -1,0 +1,6 @@
+# The real Caddyfile, with certificates made on the spot
+{
+	local_certs
+}
+
+import /etc/caddy/Caddyfile

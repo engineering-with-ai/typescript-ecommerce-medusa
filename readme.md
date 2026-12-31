@@ -15,7 +15,7 @@ cp template-secrets.env secrets.env   # then fill it in
 npm run preview                       # everything in Docker, as in production
 ```
 
-Pages: https://www.shop.localhost, admin: https://api.shop.localhost/app. Your browser warns about the local certificate.
+Pages: https://www.shop.localhost, admin: https://api.shop.localhost/app. Your browser warns about the local certificate. Use Chrome or Firefox: Safari keeps nobody signed in under `.localhost`, only under a real domain.
 
 ```bash
 docker compose --env-file secrets.env exec server medusa exec ./src/scripts/example-shop.js   # example products
@@ -23,6 +23,8 @@ docker compose --env-file secrets.env exec server medusa user -e you@example.com
 ```
 
 `npm run e2e` buys something in Chromium, Firefox and WebKit, against the running containers.
+
+`npm run e2e` starts its own copy of the shop without any ports, buys something in Chromium, Firefox and WebKit, recreates the containers and looks for the order.
 
 `npm ci && npm run dev` runs Medusa and the pages with reload, and only Postgres in Docker.
 

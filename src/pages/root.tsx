@@ -20,7 +20,10 @@ export async function loader(): Promise<BrowserConfig> {
   return browserConfig();
 }
 
-/** The config never changes while the page is open. */
+/**
+ * The config never changes while the page is open.
+ * @returns Always false
+ */
 export const shouldRevalidate = (): boolean => false;
 
 /**

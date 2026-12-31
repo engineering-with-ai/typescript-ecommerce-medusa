@@ -20,11 +20,12 @@ services:
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped
-    ports: ["80:80", "443:443"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data
-    depends_on: [pages, server]
+    depends_on:
+      pages: { condition: service_started }
+      server: { condition: service_healthy }
 
   pages:
     <<: *app
@@ -55,7 +56,6 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see readme.md}
-    ports: ["127.0.0.1:5432:5432"] # for npm run dev
     volumes:
       - database:/var/lib/postgresql/data
     healthcheck:
