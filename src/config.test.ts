@@ -1,5 +1,5 @@
 import * as fs from "fs";
-import { parseConfig } from "./config";
+import { loadStripeSecrets, parseConfig } from "./config";
 
 const CFG = fs.readFileSync("cfg.yml", "utf8");
 
@@ -34,4 +34,12 @@ test("plain http outside localhost stops the start", () => {
 
 test("an ENV without a block is an error, not a silent fallback", () => {
   expect(() => parseConfig(CFG, "bta")).toThrow(/no "bta" block/);
+});
+
+test("Stripe is off as delivered, and half a setup stops the start", () => {
+  process.env.STRIPE_API_KEY = "sk_test_example";
+  process.env.STRIPE_WEBHOOK_SECRET = "";
+
+  expect(parseConfig(CFG, "beta").stripePublishableKey).toBeUndefined();
+  expect(() => loadStripeSecrets()).toThrow(/STRIPE_WEBHOOK_SECRET/);
 });

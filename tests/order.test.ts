@@ -1,68 +1,24 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { createExampleShop } from "../src/scripts/example-shop";
+import { ADDRESS, cartToPay, showAnswers } from "./fixtures/cart";
 
 jest.setTimeout(120_000);
 
-const ADDRESS = {
-  first_name: "Ada",
-  last_name: "Example",
-  address_1: "Street 1",
-  postal_code: "10115",
-  city: "Berlin",
-  country_code: "de",
-};
-
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
+    beforeAll(() => showAnswers(api));
+
     test("a cart becomes a paid-for order with product and shipping in the total", async () => {
       // Arrange
       const shop = await createExampleShop(getContainer());
       const store = {
         headers: { "x-publishable-api-key": shop.publishableKey },
       };
-      const {
-        data: { cart },
-      } = await api.post(
-        "/store/carts",
-        {
-          region_id: shop.regionId,
-          email: "ada@example.com",
-          shipping_address: ADDRESS,
-          billing_address: ADDRESS,
-        },
-        store,
-      );
-      await api.post(
-        `/store/carts/${cart.id}/line-items`,
-        { variant_id: shop.variantId, quantity: 2 },
-        store,
-      );
-      const {
-        data: {
-          shipping_options: [option],
-        },
-      } = await api.get(`/store/shipping-options?cart_id=${cart.id}`, store);
-      await api.post(
-        `/store/carts/${cart.id}/shipping-methods`,
-        { option_id: option.id },
-        store,
-      );
-      const {
-        data: { payment_collection: payment },
-      } = await api.post(
-        "/store/payment-collections",
-        { cart_id: cart.id },
-        store,
-      );
-      await api.post(
-        `/store/payment-collections/${payment.id}/payment-sessions`,
-        { provider_id: "pp_system_default" },
-        store,
-      );
+      const { cartId } = await cartToPay(api, shop, "pp_system_default");
 
       // Act
       const { data: completed } = await api.post(
-        `/store/carts/${cart.id}/complete`,
+        `/store/carts/${cartId}/complete`,
         {},
         store,
       );

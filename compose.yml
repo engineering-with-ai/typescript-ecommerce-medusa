@@ -10,6 +10,8 @@ x-medusa: &medusa
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see readme.md}
     JWT_SECRET: ${JWT_SECRET:?see readme.md}
     COOKIE_SECRET: ${COOKIE_SECRET:?see readme.md}
+    STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+    STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
   volumes:
     - uploads:/app/static
   depends_on:

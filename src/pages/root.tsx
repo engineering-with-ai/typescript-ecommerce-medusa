@@ -51,6 +51,7 @@ export function Layout({
       lang={languageOf(pathname)}
       data-api-url={config?.apiUrl}
       data-publishable-key={config?.publishableKey}
+      data-stripe-publishable-key={config?.stripePublishableKey}
     >
       <head>
         <meta charSet="utf-8" />

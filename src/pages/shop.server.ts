@@ -10,6 +10,8 @@ export interface BrowserConfig {
   readonly apiUrl: ConfigType["apiUrl"];
   readonly pagesUrl: ConfigType["pagesUrl"];
   readonly publishableKey: string;
+  /** Only there when Stripe is on. */
+  readonly stripePublishableKey?: ConfigType["stripePublishableKey"];
 }
 
 /**
@@ -26,6 +28,7 @@ export async function browserConfig(): Promise<BrowserConfig> {
     apiUrl: CONFIG.apiUrl,
     pagesUrl: CONFIG.pagesUrl,
     publishableKey: publishable_key,
+    stripePublishableKey: CONFIG.stripePublishableKey,
   };
 }
 

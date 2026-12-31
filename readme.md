@@ -26,6 +26,19 @@ docker compose --env-file secrets.env exec server medusa user -e you@example.com
 
 `npm ci && npm run dev` runs Medusa and the pages with reload, and only Postgres in Docker.
 
+## Stripe
+
+Off until you want it. Without it, orders come in through Medusa's manual payment, and nothing contacts Stripe.
+
+1. `stripePublishableKey: pk_...` in `cfg.yml`
+2. `STRIPE_API_KEY` and `STRIPE_WEBHOOK_SECRET` in `secrets.env`. The start stops if one is missing
+3. In Stripe, a webhook to `https://api.<your domain>/hooks/payment/stripe_stripe` with `payment_intent.succeeded`, `payment_intent.amount_capturable_updated`, `payment_intent.payment_failed` and `payment_intent.partially_funded`
+4. In the admin, add Stripe to the region. **Take the manual payment out**, or customers can still order without paying
+
+An order counts as paid when Stripe says so: in a signed message, or when Medusa asks Stripe as the customer comes back. The webhook answers 200 to everything and checks the signature a moment later, so look for a forged one in the worker's log.
+
+Stripe is a paid service, the only one here. Its key is all that ties the shop to it.
+
 ## Search engines
 
 - A page goes into one of the two layouts in `src/pages/routes.ts`. Public ones are in `sitemap.xml` and may be cached, private ones are `noindex` and never cached

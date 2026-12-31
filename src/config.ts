@@ -17,6 +17,8 @@ const Config = z
     postgresSsl: z.boolean(),
     /** Without it, sessions and events live in memory and end with the process. */
     redisUrl: z.string().optional(),
+    /** Switches Stripe on. Public, every visitor of the checkout sees it. */
+    stripePublishableKey: z.string().startsWith("pk_").optional(),
   })
   .superRefine((config, ctx) => {
     for (const key of ["pagesUrl", "apiUrl"] as const) {
@@ -50,8 +52,14 @@ const Secrets = z.object({
   COOKIE_SECRET: z.string().min(1),
 });
 
+const StripeSecrets = z.object({
+  STRIPE_API_KEY: z.string().min(1),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1),
+});
+
 export type ConfigType = z.infer<typeof Config>;
 export type SecretsType = z.infer<typeof Secrets>;
+export type StripeSecretsType = z.infer<typeof StripeSecrets>;
 
 /**
  * Picks and checks one block of cfg.yml.
@@ -87,4 +95,13 @@ export function loadConfig(): ConfigType {
  */
 export function loadSecrets(): SecretsType {
   return Secrets.parse(process.env);
+}
+
+/**
+ * Reads Stripe's secrets. Only call it when stripePublishableKey is set.
+ * @returns Both secrets
+ * @throws Error naming each missing secret
+ */
+export function loadStripeSecrets(): StripeSecretsType {
+  return StripeSecrets.parse(process.env);
 }

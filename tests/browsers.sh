@@ -4,6 +4,8 @@
 set -eu
 
 export POSTGRES_PASSWORD=e2e JWT_SECRET=e2e COOKIE_SECRET=e2e
+# Never with a real key somebody has exported
+export STRIPE_API_KEY= STRIPE_WEBHOOK_SECRET=
 PLAYWRIGHT="mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble"
 
 compose() {

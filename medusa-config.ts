@@ -1,6 +1,11 @@
 import { logger } from "@medusajs/framework/logger";
 import { defineConfig } from "@medusajs/framework/utils";
-import { loadConfig, loadSecrets, type ConfigType } from "./src/config";
+import {
+  loadConfig,
+  loadSecrets,
+  loadStripeSecrets,
+  type ConfigType,
+} from "./src/config";
 
 const CONFIG = loadConfig();
 const SECRETS = loadSecrets();
@@ -38,6 +43,28 @@ function sharedModules(
   ];
 }
 
+/**
+ * Medusa's own Stripe provider, next to the manual payment that's always there.
+ * @returns Payment module for defineConfig
+ */
+function stripePayment(): object {
+  const { STRIPE_API_KEY, STRIPE_WEBHOOK_SECRET } = loadStripeSecrets();
+  const stripe = {
+    resolve: "@medusajs/medusa/payment-stripe",
+    id: "stripe",
+    options: {
+      apiKey: STRIPE_API_KEY,
+      webhookSecret: STRIPE_WEBHOOK_SECRET,
+      capture: true, // takes the money right away, not when somebody clicks in the admin
+      automaticPaymentMethods: true, // which ones is decided in Stripe's dashboard
+    },
+  };
+  return {
+    resolve: "@medusajs/medusa/payment",
+    options: { providers: [stripe] },
+  };
+}
+
 module.exports = defineConfig({
   admin: { disable: CONFIG.workerMode === "worker" },
   projectConfig: {
@@ -66,6 +93,7 @@ module.exports = defineConfig({
         ],
       },
     },
+    ...(CONFIG.stripePublishableKey ? [stripePayment()] : []),
     ...(CONFIG.redisUrl ? sharedModules(CONFIG.redisUrl) : []),
   ],
 });

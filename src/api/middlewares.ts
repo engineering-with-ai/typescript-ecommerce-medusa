@@ -6,6 +6,7 @@ import {
   type MedusaResponse,
 } from "@medusajs/framework/http";
 import { MedusaError } from "@medusajs/framework/utils";
+import { z } from "@medusajs/framework/zod";
 import { CutItem } from "./store/carts/[id]/cut-items/validators";
 
 interface ItemBody {
@@ -45,6 +46,15 @@ export default defineMiddlewares({
       matcher: "/store/carts/:id/cut-items",
       method: "POST",
       middlewares: [validateAndTransformBody(CutItem)],
+    },
+    // Reason: Medusa hands `data` from the browser on to Stripe. With capture_method "manual"
+    // a shopper would get an order whose money is only reserved, never taken
+    {
+      matcher: "/store/payment-collections/:id/payment-sessions",
+      method: "POST",
+      middlewares: [
+        validateAndTransformBody(z.strictObject({ provider_id: z.string() })),
+      ],
     },
     { matcher: "/store/carts", method: "POST", middlewares: [refuseLength] },
     {

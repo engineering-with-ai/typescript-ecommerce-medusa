@@ -1,9 +1,14 @@
 import Medusa, { FetchError } from "@medusajs/js-sdk";
 import type { HttpTypes } from "@medusajs/types";
+import { redirect } from "react-router";
 import { first } from "../first";
 
 const CART_KEY = "cart_id";
-const { apiUrl, publishableKey } = document.documentElement.dataset;
+const { apiUrl, publishableKey, stripePublishableKey } =
+  document.documentElement.dataset;
+
+/** Stripe's public key, if Stripe is on. */
+export const STRIPE_KEY = stripePublishableKey;
 
 /** Medusa, as seen from the browser. The customer is a cookie that scripts can't read. */
 export const SHOP = new Medusa({
@@ -61,6 +66,24 @@ export async function currentCart(): Promise<HttpTypes.StoreCart | null> {
     if (error instanceof FetchError && error.status === 404) return null;
     throw error;
   }
+}
+
+/**
+ * Turns the cart into an order. Medusa refuses if it isn't paid, and answers with the same order if asked twice.
+ * @returns The way to the order, or why there is none
+ */
+export async function completeCart(): Promise<Response | { error: string }> {
+  const id = localStorage.getItem(CART_KEY);
+  if (id === null) return redirect("/cart");
+  const result = await orError(() => SHOP.store.cart.complete(id));
+  if ("type" in result && result.type === "order") {
+    forgetCart();
+    return redirect(`/orders/${result.order.id}`);
+  }
+  return {
+    error:
+      typeof result.error === "string" ? result.error : result.error.message,
+  };
 }
 
 /** Starts over with an empty cart. */

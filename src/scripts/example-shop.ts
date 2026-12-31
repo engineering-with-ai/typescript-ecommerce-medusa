@@ -16,6 +16,8 @@ import {
 import { loadConfig } from "../config";
 import { first } from "../first";
 
+const CONFIG = loadConfig();
+
 export interface ExampleShop {
   readonly publishableKey: string;
   readonly regionId: string;
@@ -51,7 +53,12 @@ export async function createExampleShop(
           name: "Germany",
           currency_code: "eur",
           countries: ["de"],
-          payment_providers: ["pp_system_default"],
+          payment_providers: [
+            "pp_system_default",
+            ...(CONFIG.stripePublishableKey === undefined
+              ? []
+              : ["pp_stripe_stripe"]),
+          ],
         },
       ],
     },
@@ -59,7 +66,7 @@ export async function createExampleShop(
   const profileId = await createShipping(container, channelId);
   const common = {
     status: ProductStatus.PUBLISHED,
-    thumbnail: `${loadConfig().pagesUrl}/share.png`,
+    thumbnail: `${CONFIG.pagesUrl}/share.png`,
     shipping_profile_id: profileId,
     sales_channels: [{ id: channelId }],
     options: [{ title: "Size", values: ["One"] }],

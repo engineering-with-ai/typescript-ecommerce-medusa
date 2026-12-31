@@ -17,6 +17,7 @@ export default [
     route("cart", "routes/private/cart.tsx"),
     route("checkout", "routes/private/address.tsx"),
     route("checkout/payment", "routes/private/payment.tsx"),
+    route("checkout/paid", "routes/private/paid.tsx"),
     route("orders/:id", "routes/private/order.tsx"),
     route("account", "routes/private/account.tsx"),
   ]),
