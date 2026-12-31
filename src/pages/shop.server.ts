@@ -8,6 +8,7 @@ const CONFIG = loadConfig();
 /** What the browser needs to talk to Medusa itself. */
 export interface BrowserConfig {
   readonly apiUrl: ConfigType["apiUrl"];
+  readonly pagesUrl: ConfigType["pagesUrl"];
   readonly publishableKey: string;
 }
 
@@ -21,7 +22,24 @@ export async function browserConfig(): Promise<BrowserConfig> {
   const { publishable_key } = (await answer.json()) as {
     publishable_key: string;
   };
-  return { apiUrl: CONFIG.apiUrl, publishableKey: publishable_key };
+  return {
+    apiUrl: CONFIG.apiUrl,
+    pagesUrl: CONFIG.pagesUrl,
+    publishableKey: publishable_key,
+  };
+}
+
+/**
+ * Talks to Medusa as nobody in particular.
+ * @returns Client without a customer
+ */
+async function connect(): Promise<Medusa> {
+  const { publishableKey } = await browserConfig();
+  return new Medusa({
+    baseUrl: CONFIG.internalApiUrl,
+    publishableKey,
+    auth: { type: "session" },
+  });
 }
 
 /** Some of the shop's products, and how many there are in total. */
@@ -39,17 +57,32 @@ export interface ProductList {
 export async function findProducts(
   query: HttpTypes.StoreProductListParams,
 ): Promise<ProductList> {
-  const { publishableKey } = await browserConfig();
-  const sdk = new Medusa({
-    baseUrl: CONFIG.internalApiUrl,
-    publishableKey,
-    auth: { type: "session" },
-  });
+  const sdk = await connect();
   const { regions } = await sdk.store.region.list({ limit: 1 });
   if (regions.length === 0) return { products: [], count: 0 };
   return sdk.store.product.list({
     ...query,
     region_id: first(regions).id,
-    fields: "*variants.calculated_price,+metadata",
+    fields: "*variants.calculated_price,+variants.inventory_quantity,+metadata",
   });
+}
+
+const HANDLES_PER_REQUEST = 1000;
+
+/**
+ * Finds every product's handle, however many there are.
+ * @param offset Where to go on
+ * @returns All handles from there
+ */
+export async function findHandles(offset = 0): Promise<string[]> {
+  const sdk = await connect();
+  const { products, count } = await sdk.store.product.list({
+    limit: HANDLES_PER_REQUEST,
+    offset,
+    order: "handle",
+    fields: "handle",
+  });
+  const handles = products.map((product) => product.handle);
+  const next = offset + HANDLES_PER_REQUEST;
+  return next < count ? [...handles, ...(await findHandles(next))] : handles;
 }

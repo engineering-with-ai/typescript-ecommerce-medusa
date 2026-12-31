@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "set -a && . ./secrets.env && set +a && docker compose up -d --wait postgres && export MEDUSA_DISABLE_TELEMETRY=true && medusa db:migrate && (medusa develop & react-router dev)",
     "build": "react-router build && MEDUSA_DISABLE_TELEMETRY=true medusa build",
-    "preview": "docker compose --env-file secrets.env up --build",
-    "depcheck": "depcheck --ignores=@types/*,@typescript-eslint/*,@medusajs/*,@react-router/*,@swc/*,c8,isbot,react-dom,ts-node,licensee",
+    "preview": "set -a && . ./secrets.env && set +a && docker compose up --build",
+    "depcheck": "depcheck --ignores=virtual:react-router,@types/*,@typescript-eslint/*,@medusajs/*,@react-router/*,@swc/*,c8,isbot,react-dom,ts-node,licensee",
     "format": "prettier --write src tests *.ts",
     "typecheck": "react-router typegen && tsc --noEmit --incremental false && tsc -p src/pages && eslint -c eslint-typecheck.config.mjs src tests",
     "audit-src": "eslint -c eslint-security.config.mjs src tests",
@@ -72,6 +72,7 @@
     "globals": "^15.15.0",
     "jest": "^29.7.0",
     "licensee": "^13.0.0",
+    "lighthouse": "^13.9.1",
     "prettier": "^3.10.3",
     "ts-node": "^10.9.2",
     "typescript": "5.8.3",

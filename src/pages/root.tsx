@@ -7,10 +7,18 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useRouteLoaderData,
 } from "react-router";
 import type { Route } from "./+types/root";
+import { languageOf } from "./language";
 import { browserConfig, type BrowserConfig } from "./shop.server";
+
+/**
+ * Title for private pages and errors. Public pages bring their own.
+ * @returns Tags for the head
+ */
+export const meta = (): Route.MetaDescriptors => [{ title: "Example shop" }];
 
 /**
  * Loads what every page needs in the browser.
@@ -37,9 +45,10 @@ export function Layout({
   readonly children: ReactElement;
 }): ReactElement {
   const config = useRouteLoaderData<typeof loader>("root");
+  const { pathname } = useLocation();
   return (
     <html
-      lang="en"
+      lang={languageOf(pathname)}
       data-api-url={config?.apiUrl}
       data-publishable-key={config?.publishableKey}
     >
@@ -51,8 +60,8 @@ export function Layout({
       </head>
       <body>
         <nav>
-          <Link to="/">Shop</Link> <Link to="/cart">Cart</Link>{" "}
-          <Link to="/account">Account</Link>
+          <Link to="/">Shop</Link> <Link to="/about">About</Link>{" "}
+          <Link to="/cart">Cart</Link> <Link to="/account">Account</Link>
         </nav>
         <main>{children}</main>
         <ScrollRestoration />

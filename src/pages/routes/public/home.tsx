@@ -1,7 +1,8 @@
 import type { HttpTypes } from "@medusajs/types";
 import type { ReactElement } from "react";
 import { data, Link } from "react-router";
-import { findProducts } from "../shop.server";
+import { describePage } from "../../describe-page";
+import { findProducts } from "../../shop.server";
 import type { Route } from "./+types/home";
 
 const PAGE_SIZE = 12;
@@ -32,6 +33,24 @@ export async function loader({
   const lastPage = Math.max(1, Math.ceil(count / PAGE_SIZE));
   if (page > lastPage) throw data(null, { status: 404 });
   return { products, page, lastPage };
+}
+
+/**
+ * Describes the page. Every page of the list is one of its own for search engines.
+ * @param args Route arguments
+ * @returns Tags for the head
+ */
+export function meta({
+  matches,
+  loaderData,
+}: Route.MetaArgs): Route.MetaDescriptors {
+  const { page } = loaderData;
+  const suffix = page === 1 ? "" : `, page ${page}`;
+  return describePage(matches[0].loaderData, {
+    path: page === 1 ? "/" : `/?page=${page}`,
+    title: `Example shop${suffix}`,
+    description: `Everything the example shop sells${suffix}.`,
+  });
 }
 
 /**

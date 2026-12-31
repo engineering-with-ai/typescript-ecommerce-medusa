@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { goToPayment, signIn, signUp } from "./fixtures/customer";
 
-// What src/scripts/example-shop.ts creates: more than fits on one page
-const EXAMPLE_PRODUCTS = 14;
-
 test("a new customer buys something and is still signed in after a reload", async ({
   page,
 }) => {
@@ -57,30 +54,3 @@ test("signing out leaves nothing for the next person at this computer", async ({
     page.getByRole("heading", { name: "Your cart is empty" }),
   ).toBeVisible();
 });
-
-test("ordinary links lead to every product, without JavaScript", async ({
-  request,
-}) => {
-  const found = new Set<string>();
-  let next: string | undefined = "/";
-  while (next !== undefined) {
-    const html: string = await (await request.get(next)).text();
-    for (const [, path] of html.matchAll(/href="(\/products\/[^"]+)"/g))
-      found.add(path ?? "");
-    const link: string = /<a [^>]*rel="next"[^>]*>/.exec(html)?.[0] ?? "";
-    next = /href="([^"]+)"/.exec(link)?.[1];
-  }
-
-  expect(found.size).toBe(EXAMPLE_PRODUCTS);
-  expect((await request.get("/?page=99")).status()).toBe(404);
-});
-
-for (const path of ["/nope", "/products/nope"])
-  test(`${path} answers 404 with a real page, without JavaScript`, async ({
-    request,
-  }) => {
-    const response = await request.get(path);
-
-    expect(response.status()).toBe(404);
-    expect(await response.text()).toMatch(/<h1[^>]*>Page not found<\/h1>/);
-  });

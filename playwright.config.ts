@@ -26,7 +26,9 @@ export default defineConfig({
       webkit: "Desktop Safari",
     }).map(([name, device]) => ({
       name,
-      testIgnore: "restart.*",
+      // What the server sends is the same for every browser, one is enough for that
+      testMatch:
+        name === "chromium" ? /(buying|search|lighthouse)\.e2e/ : /buying\.e2e/,
       use: devices[device],
     })),
     // tests/browsers.sh recreates the containers between these two

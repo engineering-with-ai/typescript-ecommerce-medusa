@@ -13,6 +13,7 @@ import {
   createStockLocationsWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows";
+import { loadConfig } from "../config";
 import { first } from "../first";
 
 export interface ExampleShop {
@@ -58,6 +59,7 @@ export async function createExampleShop(
   const profileId = await createShipping(container, channelId);
   const common = {
     status: ProductStatus.PUBLISHED,
+    thumbnail: `${loadConfig().pagesUrl}/share.png`,
     shipping_profile_id: profileId,
     sales_channels: [{ id: channelId }],
     options: [{ title: "Size", values: ["One"] }],
@@ -73,14 +75,28 @@ export async function createExampleShop(
   const { result: products } = await createProductsWorkflow(container).run({
     input: {
       products: [
-        { ...common, title: "Example product" },
+        {
+          ...common,
+          title: "Example product",
+          description: "Shows how a product with one price looks.",
+        },
+        {
+          ...common,
+          title: "Example sold out",
+          description: "Medusa counts this one, and there are none.",
+          variants: common.variants.map((variant) => ({
+            ...variant,
+            manage_inventory: true,
+          })),
+        },
         {
           ...common,
           title: "Example by the metre",
+          description: "Shows how a product cut to length looks.",
           metadata: { sold_by_length: true },
         },
         // Enough for a second page
-        ...Array.from({ length: 12 }, (_none, index) => ({
+        ...Array.from({ length: 11 }, (_none, index) => ({
           ...common,
           title: `More example ${index + 1}`,
         })),

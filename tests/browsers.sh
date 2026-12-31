@@ -27,6 +27,7 @@ trap clean_up EXIT
 
 compose up --detach --build
 compose exec -T server medusa exec ./src/scripts/example-shop.js
+compose exec -T server medusa user --email admin@example.com --password e2e-password
 browsers --project chromium --project firefox --project webkit --project before-restart
 
 # The proxy stays: the browsers live in its network

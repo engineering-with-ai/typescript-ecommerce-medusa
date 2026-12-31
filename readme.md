@@ -22,11 +22,17 @@ docker compose --env-file secrets.env exec server medusa exec ./src/scripts/exam
 docker compose --env-file secrets.env exec server medusa user -e you@example.com -p a-password # admin account
 ```
 
-`npm run e2e` buys something in Chromium, Firefox and WebKit, against the running containers.
-
 `npm run e2e` starts its own copy of the shop without any ports, buys something in Chromium, Firefox and WebKit, recreates the containers and looks for the order.
 
 `npm ci && npm run dev` runs Medusa and the pages with reload, and only Postgres in Docker.
+
+## Search engines
+
+- A page goes into one of the two layouts in `src/pages/routes.ts`. Public ones are in `sitemap.xml` and may be cached, private ones are `noindex` and never cached
+- A new public page describes itself with `describePage` in its `meta`
+- `about` shows how a page exists in two languages
+- Replace `public/share.png`, the picture for shared links
+- A CDN may keep a public page for a minute, so a changed price can show up a minute late there. Without a CDN it's there on the next request. The cart always asks Medusa
 
 ## Sign-in needs three things
 

@@ -5,6 +5,7 @@ COPY stubs stubs
 RUN npm ci
 COPY tsconfig.json medusa-config.ts react-router.config.ts vite.config.ts cfg.yml ./
 COPY src src
+COPY public public
 RUN find src -name "*.test.ts" -delete
 # The build only loads the config, these never end up in the image
 RUN POSTGRES_PASSWORD=build JWT_SECRET=build COOKIE_SECRET=build npm run build
