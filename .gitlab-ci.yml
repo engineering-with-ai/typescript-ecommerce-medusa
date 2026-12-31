@@ -6,6 +6,9 @@ stages:
 
 check:
   stage: check
+  variables:
+    # Reason: a runner may bring an ENV of its own, and cfg.yml has no block for that
+    ENV: local
   script:
     - npm ci
     - npm run checks
