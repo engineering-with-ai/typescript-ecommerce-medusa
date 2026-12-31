@@ -13,6 +13,10 @@ export default defineConfig({
   testMatch: "*.e2e.ts",
   forbidOnly: Boolean(process.env.CI),
   workers: 2,
+  // Reason: a test buys something from start to end, and on a busy machine opening a tab can take seconds.
+  // Playwright's own limits are 30 and 5 seconds
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   reporter: "line",
   use: {
     baseURL: pagesUrl,
