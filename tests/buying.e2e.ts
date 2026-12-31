@@ -54,3 +54,39 @@ test("signing out leaves nothing for the next person at this computer", async ({
     page.getByRole("heading", { name: "Your cart is empty" }),
   ).toBeVisible();
 });
+
+test("only a country with states asks for one, and then it's required", async ({
+  page,
+}) => {
+  // Arrange
+  const payment = page.getByRole("heading", { name: "Shipping and payment" });
+  await signUp(page);
+  await goToPayment(page);
+  await payment.waitFor();
+  await page.goto("/checkout");
+  const country = page.getByLabel("Country");
+  const state = page.getByLabel("State or province");
+  const next = page.getByRole("button", { name: "Continue" });
+  await expect(country).toHaveValue("de");
+  await expect(state).toHaveCount(0);
+
+  // Act and assert: no state, no next step
+  await country.selectOption("United States");
+  await next.click();
+  await expect(state).toHaveJSProperty("validity.valueMissing", true);
+
+  await state.selectOption("California");
+  await next.click();
+  await payment.waitFor();
+  await page.goto("/checkout");
+  await expect(country).toHaveValue("us");
+  await expect(state).toHaveValue("us-ca");
+
+  // The old state must not stay behind in another country
+  await country.selectOption("Germany");
+  await next.click();
+  await payment.waitFor();
+  await page.goto("/checkout");
+  await country.selectOption("United States");
+  await expect(state).toHaveValue("");
+});

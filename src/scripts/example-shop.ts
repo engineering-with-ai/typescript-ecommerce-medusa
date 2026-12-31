@@ -48,9 +48,9 @@ export async function createExampleShop(
     input: {
       regions: [
         {
-          name: "Germany",
+          name: "Germany and USA",
           currency_code: "eur",
-          countries: ["de"],
+          countries: ["de", "us"],
           payment_providers: [
             "pp_system_default",
             ...(CONFIG.stripePublishableKey === undefined

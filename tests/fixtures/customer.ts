@@ -56,5 +56,6 @@ export async function goToPayment(page: Page): Promise<void> {
   await page.getByLabel("Address").fill("Street 1");
   await page.getByLabel("Postal code").fill("10115");
   await page.getByLabel("City").fill("Berlin");
+  await page.getByLabel("Country").selectOption("Germany");
   await page.getByRole("button", { name: "Continue" }).click();
 }

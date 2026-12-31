@@ -1,9 +1,19 @@
 import type { HttpTypes } from "@medusajs/types";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { Form, redirect } from "react-router";
 import { SubmitButton } from "../../components/submit-button";
 import { currentCart, currentCustomer, orError, SHOP } from "../../shop.client";
+import STATE_LISTS from "../../states.json";
 import type { Route } from "./+types/address";
+
+/**
+ * States by country, for the countries whose addresses need one. Medusa finds
+ * tax and shipping by these codes, so they're the ones from its admin
+ * (country-states.ts). Which countries need one: Google's libaddressinput. It
+ * has 20 more that Medusa has no list for, among them Taiwan, Indonesia and Vietnam.
+ */
+const STATES: Readonly<Record<string, Readonly<Record<string, string>>>> =
+  STATE_LISTS;
 
 const FIELDS = [
   { name: "first_name", label: "First name", autoComplete: "given-name" },
@@ -63,6 +73,10 @@ export default function Address({
   actionData,
 }: Route.ComponentProps): ReactElement {
   const { cart, email } = loaderData;
+  const [country, setCountry] = useState(
+    cart.shipping_address?.country_code ?? "",
+  );
+  const states = STATES[country];
   return (
     <>
       <h1>Where should it go?</h1>
@@ -91,14 +105,39 @@ export default function Address({
         ))}
         <label>
           Country{" "}
-          <select name="country_code" autoComplete="country">
-            {(cart.region?.countries ?? []).map((country) => (
-              <option key={country.iso_2} value={country.iso_2}>
-                {country.display_name}
+          <select
+            name="country_code"
+            autoComplete="country"
+            value={country}
+            onChange={(event) => setCountry(event.target.value)}
+            required
+          >
+            <option value="">Choose one</option>
+            {(cart.region?.countries ?? []).map(({ iso_2, display_name }) => (
+              <option key={iso_2} value={iso_2}>
+                {display_name}
               </option>
             ))}
           </select>
         </label>
+        {states === undefined ? null : (
+          <label>
+            State or province{" "}
+            <select
+              name="province"
+              autoComplete="address-level1"
+              defaultValue={cart.shipping_address?.province ?? ""}
+              required
+            >
+              <option value="">Choose one</option>
+              {Object.entries(states).map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <SubmitButton>Continue</SubmitButton>
       </Form>
       {actionData ? <p role="alert">{actionData.error}</p> : null}

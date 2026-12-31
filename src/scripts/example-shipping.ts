@@ -9,7 +9,7 @@ import {
 import { first } from "../first";
 
 /**
- * Creates a warehouse that ships to Germany for a flat 5 EUR.
+ * Creates a warehouse that ships to Germany and the USA for a flat 5 EUR.
  * @param container Medusa container
  * @param channelId Sales channel the warehouse serves
  * @returns Shipping profile id for products
@@ -43,8 +43,11 @@ export async function createShipping(
       type: "shipping",
       service_zones: [
         {
-          name: "Germany",
-          geo_zones: [{ type: "country", country_code: "de" }],
+          name: "Germany and USA",
+          geo_zones: [
+            { type: "country", country_code: "de" },
+            { type: "country", country_code: "us" },
+          ],
         },
       ],
     });
