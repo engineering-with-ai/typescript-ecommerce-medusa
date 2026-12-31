@@ -21,6 +21,35 @@ const STRIPE_JS = `
 `;
 
 /**
+ * Lets Medusa refuse something, with an answer that tests/stripe.test.ts got from the real one.
+ * @param page Browser page
+ * @param method Kind of request to refuse
+ * @param path Address to refuse, as a pattern
+ * @param json Medusa's answer
+ */
+export async function refuse(
+  page: Page,
+  method: string,
+  path: string,
+  json: { type: string; code?: string; message: string },
+): Promise<void> {
+  await page.route(path, async (route) => {
+    if (route.request().method() !== method) {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      status: 400,
+      headers: {
+        "access-control-allow-origin": new URL(page.url()).origin,
+        "access-control-allow-credentials": "true",
+      },
+      json,
+    });
+  });
+}
+
+/**
  * Makes the shop look like Stripe is on, without a key and without Stripe.
  * Everything else stays real: the order is made by Medusa, with its manual payment underneath.
  * @param page Browser page, before its first address

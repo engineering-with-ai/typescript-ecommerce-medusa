@@ -37,6 +37,10 @@ Off until you want it. Without it, orders come in through Medusa's manual paymen
 
 An order counts as paid when Stripe says so: in a signed message, or when Medusa asks Stripe as the customer comes back. The webhook answers 200 to everything and checks the signature a moment later, so look for a forged one in the worker's log.
 
+**The webhook isn't optional.** Stripe has the money before Medusa makes the order. If somebody else got the last one meanwhile, only Stripe's message makes Medusa pay it back. Without it, a customer can pay and get neither.
+
+A live key also needs `redisUrl`, or the start stops: in memory, Medusa can break off such a refund halfway ([medusajs/medusa#17161](https://github.com/medusajs/medusa/issues/17161)).
+
 Stripe is a paid service, the only one here. Its key is all that ties the shop to it.
 
 ## Search engines

@@ -4,7 +4,14 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import Stripe from "stripe";
 
+export const WEBHOOK = "/hooks/payment/stripe_stripe";
 export const WEBHOOK_SECRET = "whsec_stand_in";
+
+/** What Stripe sends to the webhook. */
+export interface StripeMessage {
+  readonly body: string;
+  readonly headers: Record<string, string>;
+}
 
 interface Payment {
   readonly id: string;
@@ -17,17 +24,24 @@ interface Payment {
   readonly status: "requires_payment_method" | "succeeded" | "canceled";
 }
 
+interface Refund {
+  readonly payment: string;
+  readonly amount: number;
+}
+
+/** Status and body */
+type StripeAnswer = readonly [number, object];
+
 /** Stripe's side of a payment, played by the test. */
 export interface StripeStandIn {
   /** The customer pays. Stripe knows it, nobody told Medusa yet. */
   readonly pay: (sessionId: string) => Payment;
-  /** Body and signature of the message Stripe sends about a payment. */
-  readonly message: (
-    payment: Payment,
-    secret?: string,
-  ) => { body: string; signature: string };
+  /** The signed message about a payment. */
+  readonly message: (payment: Payment, secret?: string) => StripeMessage;
   /** How each payment takes the money, as Medusa asked for it. */
   readonly captureMethods: () => string[];
+  /** What Medusa asked to pay back, in cents. */
+  readonly refunds: () => readonly Refund[];
   readonly stop: () => void;
 }
 
@@ -40,34 +54,60 @@ export async function startStripe(
   container: MedusaContainer,
 ): Promise<StripeStandIn> {
   const payments = new Map<string, Payment>();
+  const refunds: Refund[] = [];
+
+  const refund = (form: URLSearchParams): StripeAnswer => {
+    const payment = form.get("payment_intent") ?? "";
+    refunds.push({ payment, amount: Number(form.get("amount")) });
+    return [200, { id: `re_${refunds.length}`, object: "refund" }];
+  };
+  const save = (form: URLSearchParams, known?: Payment): StripeAnswer => {
+    const payment: Payment = {
+      id: `pi_${payments.size + 1}`,
+      object: "payment_intent",
+      currency: form.get("currency") ?? "",
+      capture_method: form.get("capture_method") ?? "",
+      metadata: { session_id: form.get("metadata[session_id]") ?? "" },
+      amount: Number(form.get("amount")),
+      amount_received: 0,
+      status: "requires_payment_method",
+      ...known,
+    };
+    payments.set(payment.id, payment);
+    const refunded = refunds.some((refund) => refund.payment === payment.id);
+    return [200, { ...payment, latest_charge: { refunded } }];
+  };
+  const answer = (url: string, form: URLSearchParams): StripeAnswer => {
+    const [, , kind, id, action] = url.replace(/\?.*/, "").split("/");
+    if (kind === "refunds") return refund(form);
+    const known = payments.get(id ?? "");
+    if (kind !== "payment_intents" || (id !== undefined && !known))
+      return [404, { error: { message: url } }];
+    if (action === undefined) return save(form, known);
+    // Stripe refuses to cancel once the money is there, and Medusa's provider relies on it
+    if (known?.status === "succeeded")
+      return [
+        400,
+        {
+          error: {
+            type: "invalid_request_error",
+            code: "payment_intent_unexpected_state",
+            message: `This payment has already succeeded, no ${action}`,
+            payment_intent: known,
+          },
+        },
+      ];
+    return save(form, known && { ...known, status: "canceled" });
+  };
   const server = http.createServer((request, response) => {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
-      const [, , kind, id, action] = (request.url ?? "").split(/[/?]/);
-      const known = payments.get(id ?? "");
-      if (kind !== "payment_intents" || (id !== undefined && !known)) {
-        response
-          .writeHead(404)
-          .end(JSON.stringify({ error: { message: request.url } }));
-        return;
-      }
-      const form = new URLSearchParams(body);
-      const payment: Payment = {
-        id: `pi_${payments.size + 1}`,
-        object: "payment_intent",
-        currency: form.get("currency") ?? "",
-        capture_method: form.get("capture_method") ?? "",
-        metadata: { session_id: form.get("metadata[session_id]") ?? "" },
-        amount: Number(form.get("amount")),
-        amount_received: 0,
-        ...known,
-        ...(action === "cancel"
-          ? { status: "canceled" }
-          : { status: known?.status ?? "requires_payment_method" }),
-      };
-      payments.set(payment.id, payment);
-      response.writeHead(200).end(JSON.stringify(payment));
+      const [status, json] = answer(
+        request.url ?? "",
+        new URLSearchParams(body),
+      );
+      response.writeHead(status).end(JSON.stringify(json));
     });
   });
   await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
@@ -100,10 +140,7 @@ export async function startStripe(
       payments.set(paid.id, paid);
       return paid;
     },
-    message: (
-      payment,
-      secret = WEBHOOK_SECRET,
-    ): { body: string; signature: string } => {
+    message: (payment, secret = WEBHOOK_SECRET): StripeMessage => {
       const body = JSON.stringify({
         id: `evt_${payment.id}`,
         object: "event",
@@ -114,10 +151,17 @@ export async function startStripe(
         payload: body,
         secret,
       });
-      return { body, signature };
+      return {
+        body,
+        headers: {
+          "content-type": "application/json",
+          "stripe-signature": signature,
+        },
+      };
     },
     captureMethods: () =>
       [...payments.values()].map(({ capture_method }) => capture_method),
+    refunds: () => refunds,
     stop: () => server.close(),
   };
 }

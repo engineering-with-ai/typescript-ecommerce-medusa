@@ -43,3 +43,13 @@ test("Stripe is off as delivered, and half a setup stops the start", () => {
   expect(parseConfig(CFG, "beta").stripePublishableKey).toBeUndefined();
   expect(() => loadStripeSecrets()).toThrow(/STRIPE_WEBHOOK_SECRET/);
 });
+
+test("real money without redisUrl stops the start, a test key is fine", () => {
+  const withKey = (key: string): string =>
+    CFG.replace("local:", `local:\n  stripePublishableKey: ${key}`);
+
+  expect(parseConfig(withKey("pk_test_x"), "local").redisUrl).toBeUndefined();
+  expect(() => parseConfig(withKey("pk_live_x"), "local")).toThrow(
+    /redisUrl is needed.*medusa#17161/,
+  );
+});

@@ -43,6 +43,18 @@ const Config = z
         });
       }
     }
+    // Reason: in memory, Medusa can break off a rollback halfway on a busy machine
+    if (
+      config.stripePublishableKey?.startsWith("pk_live_") === true &&
+      config.redisUrl === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["redisUrl"],
+        message:
+          "redisUrl is needed with a live Stripe key: without it a customer can pay and get neither goods nor refund, see medusajs/medusa#17161",
+      });
+    }
   });
 
 // Reason: no fallbacks. Medusa itself falls back to "supersecret" outside production.

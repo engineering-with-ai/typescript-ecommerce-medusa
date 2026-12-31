@@ -18,6 +18,22 @@ export const SHOP = new Medusa({
   auth: { type: "session", jwtTokenStorageMethod: "memory" },
 });
 
+/** What the page says when somebody else got the last one. */
+export const SOLD_OUT = "Sorry, something in your cart is sold out";
+
+/**
+ * Turns Medusa's refusal into something a customer understands.
+ * # Reason: there's no code for sold out, only the text. tests/stripe.test.ts notices if either changes
+ * @param refusal What the SDK throws
+ * @returns A sentence for the page
+ */
+function sentenceFor({ code, message }: FetchError): string {
+  if (message.startsWith("Not enough stock")) return SOLD_OUT;
+  if (code === "payment_session_already_paid")
+    return "We're still checking your payment. Please try again in a minute.";
+  return message;
+}
+
 /**
  * Runs a request and turns Medusa's refusal into a sentence for the page.
  * @param work Request to run
@@ -29,7 +45,7 @@ export async function orError<T>(
   try {
     return await work();
   } catch (error) {
-    if (error instanceof FetchError) return { error: error.message };
+    if (error instanceof FetchError) return { error: sentenceFor(error) };
     throw error;
   }
 }

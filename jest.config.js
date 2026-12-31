@@ -14,8 +14,8 @@ module.exports = {
       ...COMMON,
       displayName: "integration",
       testMatch: ["<rootDir>/tests/*.test.ts"],
-      globalSetup: "<rootDir>/tests/fixtures/start-postgres.ts",
-      globalTeardown: "<rootDir>/tests/fixtures/stop-postgres.ts",
+      globalSetup: "<rootDir>/tests/fixtures/start-containers.ts",
+      globalTeardown: "<rootDir>/tests/fixtures/stop-containers.ts",
     },
   ],
 };

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { goToPayment, signUp } from "./fixtures/customer";
-import { pretendStripeIsOn } from "./fixtures/stripe-browser";
+import { pretendStripeIsOn, refuse } from "./fixtures/stripe-browser";
 
 test("without a key there's no Stripe: no choice and no request", async ({
   page,
@@ -60,4 +60,33 @@ test("a customer who comes back too early can look again, and keeps the cart", a
   await expect(page.getByRole("link", { name: /^Order \d+/ })).toHaveCount(0);
   await page.goto("/cart");
   await expect(page.getByRole("link", { name: "Checkout" })).toBeVisible();
+});
+
+test("a customer who paid for something that's gone hears it, and that the money comes back", async ({
+  page,
+}) => {
+  await signUp(page);
+  await goToPayment(page);
+  await refuse(page, "POST", "**/store/carts/*/complete", {
+    type: "not_allowed",
+    message: "Not enough stock available for item iitem_1 at location sloc_1",
+  });
+  await refuse(page, "DELETE", "**/store/carts/*/line-items/*", {
+    type: "not_allowed",
+    code: "payment_session_already_paid",
+    message: "PaymentIntent pi_1 succeeded and wasn't refunded",
+  });
+
+  await page.goto("/checkout/paid");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Sorry, something in your cart is sold out, so there's no order. If you've already paid, you get all of it back.",
+  );
+  await expect(page.getByRole("link", { name: "Look again" })).toHaveCount(0);
+
+  // The money isn't back yet, so Medusa keeps the cart as it is
+  await page.getByRole("link", { name: "Back to cart" }).click();
+  await page.getByRole("button", { name: "Remove Example product" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "We're still checking your payment. Please try again in a minute.",
+  );
 });

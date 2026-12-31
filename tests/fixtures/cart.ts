@@ -1,3 +1,6 @@
+import type { MedusaContainer } from "@medusajs/framework/types";
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { createInventoryLevelsWorkflow } from "@medusajs/medusa/core-flows";
 import type { HttpTypes } from "@medusajs/types";
 import { first } from "../../src/first";
 import type { ExampleShop } from "../../src/scripts/example-shop";
@@ -27,6 +30,41 @@ export const ADDRESS = {
   city: "Berlin",
   country_code: "de",
 };
+
+/**
+ * Puts exactly one cart's worth of a product on the shelf.
+ * @param container Medusa container
+ * @param variantId Product that Medusa counts
+ */
+export async function stockForOneCart(
+  container: MedusaContainer,
+  variantId: string,
+): Promise<void> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY);
+  const { data: variants } = await query.graph({
+    entity: "variant",
+    fields: ["inventory_items.inventory_item_id"],
+    filters: { id: variantId },
+  });
+  const { data: locations } = await query.graph({
+    entity: "stock_location",
+    fields: ["id"],
+  });
+  const [item] = first(variants).inventory_items as {
+    inventory_item_id: string;
+  }[];
+  await createInventoryLevelsWorkflow(container).run({
+    input: {
+      inventory_levels: [
+        {
+          inventory_item_id: item?.inventory_item_id ?? "",
+          location_id: first(locations).id,
+          stocked_quantity: 2,
+        },
+      ],
+    },
+  });
+}
 
 /**
  * Makes a refused request a plain error with Medusa's answer in it.
@@ -95,4 +133,24 @@ export async function cartToPay(
     collectionId: payment.id,
     sessionId: first(data.payment_collection.payment_sessions ?? []).id,
   };
+}
+
+/**
+ * Every order there is, with what was really paid for it.
+ * @param container Medusa container
+ * @returns Cart and amount per order
+ */
+export async function paidOrders(
+  container: MedusaContainer,
+): Promise<{ cartId?: string; paid: number }[]> {
+  const { data } = await container
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({
+      entity: "order",
+      fields: ["cart.id", "payment_collections.captured_amount"],
+    });
+  return data.map((order) => ({
+    cartId: order.cart?.id,
+    paid: Number(order.payment_collections?.[0]?.captured_amount),
+  }));
 }
