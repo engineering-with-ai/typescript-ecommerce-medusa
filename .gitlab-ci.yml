@@ -57,5 +57,6 @@ mirror:
   script:
     - git checkout -B main
     - git push --mirror git@github.com:engineering-with-ai/typescript-ecommerce-medusa.git
-  only:
-    - main
+  rules:
+    # Reason: the copy on GitHub is public, so a private project makes none
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PROJECT_VISIBILITY == "public"
