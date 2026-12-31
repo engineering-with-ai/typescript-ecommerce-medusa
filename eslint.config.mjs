@@ -45,9 +45,9 @@ export default tseslint.config(
     rules: {
       "@typescript-eslint/no-floating-promises": "off",
       "@typescript-eslint/no-unsafe-argument": "warn",
-      // React Router's way to answer with a status is to throw data()
+      // React Router's way to answer with a status or a redirect is to throw it
       "@typescript-eslint/only-throw-error": ["error", {
-        allow: [{ from: "package", package: "react-router", name: "DataWithResponseInit" }],
+        allow: [{ from: "package", package: "react-router", name: "DataWithResponseInit" }, { from: "lib", name: "Response" }],
       }],
       "max-params": ["error", 5], // max-args = 5
       "max-statements": ["error", 30], // max-statements = 30
@@ -62,6 +62,9 @@ export default tseslint.config(
         },
       ],
       "jsdoc/require-description": "error",
+      // Destructured props are described by their type
+      "jsdoc/require-param": ["error", { checkDestructured: false, enableFixer: false }],
+      "jsdoc/check-param-names": ["error", { checkDestructured: false }],
       "jsdoc/require-param-description": "error",
       "jsdoc/require-returns-description": "error",
       "jsdoc/check-tag-names": ["error", { "definedTags": ["format"] }],

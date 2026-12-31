@@ -22,6 +22,8 @@ docker compose --env-file secrets.env exec server medusa exec ./src/scripts/exam
 docker compose --env-file secrets.env exec server medusa user -e you@example.com -p a-password # admin account
 ```
 
+`npm run e2e` buys something in Chromium, Firefox and WebKit, against the running containers.
+
 `npm ci && npm run dev` runs Medusa and the pages with reload, and only Postgres in Docker.
 
 ## Sign-in needs three things
